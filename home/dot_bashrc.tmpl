@@ -147,7 +147,10 @@ else
   _nvim_win=0
 fi
 {{- if eq .chezmoi.os "windows" }}
-export NVIM_SOCKET="127.0.0.1:$((6770 + ${_nvim_win}))"
+# 端口基址不能落在 Windows 排除段（Hyper-V/WSL 会预留，如 6711-6810），
+# 否则 nvim 报 "Failed to --listen: no such file or directory"。
+# 查看当前排除段：netsh int ipv4 show excludedportrange protocol=tcp
+export NVIM_SOCKET="127.0.0.1:$((7400 + ${_nvim_win}))"
 {{- else }}
 export NVIM_SOCKET="${XDG_RUNTIME_DIR:-/tmp}/nvim.$USER.w${_nvim_win}"
 {{- end }}
