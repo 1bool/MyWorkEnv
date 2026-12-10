@@ -14,7 +14,7 @@
   },
   "plugins": [
     {
-      "package": "@plannotator/opencode@0.28.67",
+      "package": "@plannotator/opencode@latest",
       "options": {
         "workflow": "plan-agent",
         "planningAgents": ["plan"]
