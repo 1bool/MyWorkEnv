@@ -13,6 +13,7 @@ set -u
 # ── 要固化的变量表（NAME=VALUE）──
 VARS=(
     "PYTHONUTF8=1"       # Python UTF-8 模式：ucrt64 的 python 默认 stdout=gbk
+    "NPM_CONFIG_REGISTRY=https://registry.npmmirror.com"  # npm 镜像：registry.npmjs.org 直连超时（opencode 安装/插件也走它）
 )
 
 if ! command -v powershell >/dev/null 2>&1; then
