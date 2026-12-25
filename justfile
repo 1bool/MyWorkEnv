@@ -531,12 +531,12 @@ ai:
             T=$(mktemp -d); \
             if is_msys2; then \
                 cc_dest="$HOME/.local/bin"; mkdir -p "$cc_dest"; \
-                curl -fL --progress-bar --connect-timeout 30 --max-time 600 "$cc_base/claude-win32-${cc_arch}.zip" -o "$T/cc.zip" && \
+                curl -fL --progress-bar --connect-timeout 30 --max-time 900 "$cc_base/claude-win32-${cc_arch}.zip" -o "$T/cc.zip" && \
                 unzip -qo "$T/cc.zip" -d "$T" && cp -f "$T/claude.exe" "$cc_dest/" && echo "  ✓ claude-code installed (GitHub releases)" || echo "  ✗ claude-code download failed (GH_PROXY unreachable)"; \
             else \
                 cc_os="$(uname -s)"; case "$cc_os" in Darwin) cc_os=darwin;; Linux) cc_os=linux;; *) cc_os="";; esac; \
                 cc_dest="$HOME/.local/bin"; mkdir -p "$cc_dest"; \
-                curl -fL --progress-bar --connect-timeout 30 --max-time 600 "$cc_base/claude-${cc_os}-${cc_arch}.tar.gz" -o "$T/cc.tgz" && \
+                curl -fL --progress-bar --connect-timeout 30 --max-time 900 "$cc_base/claude-${cc_os}-${cc_arch}.tar.gz" -o "$T/cc.tgz" && \
                 tar xzf "$T/cc.tgz" -C "$cc_dest" && chmod +x "$cc_dest/claude" && echo "  ✓ claude-code installed (GitHub releases)" || echo "  ✗ claude-code download failed (GH_PROXY unreachable)"; \
             fi; \
             rm -rf "$T"; \
@@ -573,7 +573,7 @@ ai:
         base="{{ gh_proxy }}https://github.com/backnotprop/plannotator/releases/latest/download"; \
         echo "  → 下载 latest ($bin) via GH_PROXY..."; \
         mkdir -p ~/.local/bin; \
-        if curl -fL --progress-bar --connect-timeout 15 --max-time 300 "$base/$bin" -o ~/.local/bin/"$local_bin"; then \
+        if curl -fL --progress-bar --connect-timeout 15 --max-time 900 "$base/$bin" -o ~/.local/bin/"$local_bin"; then \
             expected="$(curl -fsSL --connect-timeout 15 "$base/$bin.sha256" | cut -d' ' -f1)"; \
             actual="$(sha256sum ~/.local/bin/"$local_bin" | cut -d' ' -f1)"; \
             if [ -n "$expected" ] && [ "$expected" = "$actual" ]; then \
@@ -629,11 +629,11 @@ ai-update:
             T=$(mktemp -d); \
             if is_msys2; then \
                 cc_dest="$HOME/.local/bin"; mkdir -p "$cc_dest"; \
-                curl -fL --progress-bar --connect-timeout 30 --max-time 600 "$cc_base/$cc_file" -o "$T/cc.zip" && \
+                curl -fL --progress-bar --connect-timeout 30 --max-time 900 "$cc_base/$cc_file" -o "$T/cc.zip" && \
                 unzip -qo "$T/cc.zip" -d "$T" && cp -f "$T/claude.exe" "$cc_dest/" && echo "  ✓ claude-code updated" || echo "  ✗ claude-code download failed (GH_PROXY unreachable)"; \
             else \
                 cc_dest="$HOME/.local/bin"; mkdir -p "$cc_dest"; \
-                curl -fL --progress-bar --connect-timeout 30 --max-time 600 "$cc_base/$cc_file" -o "$T/cc.tgz" && \
+                curl -fL --progress-bar --connect-timeout 30 --max-time 900 "$cc_base/$cc_file" -o "$T/cc.tgz" && \
                 tar xzf "$T/cc.tgz" -C "$cc_dest" && chmod +x "$cc_dest/claude" && echo "  ✓ claude-code updated" || echo "  ✗ claude-code download failed (GH_PROXY unreachable)"; \
             fi; \
             rm -rf "$T"; \
@@ -677,7 +677,7 @@ ai-update:
             echo "  ✓ plannotator up to date"; \
         else \
             echo "  → 下载新版本..."; \
-            if curl -fL --progress-bar --connect-timeout 15 --max-time 300 "$base/$bin" -o /tmp/plannotator-new; then \
+            if curl -fL --progress-bar --connect-timeout 15 --max-time 900 "$base/$bin" -o /tmp/plannotator-new; then \
                 if [ "$latest_hash" = "$(sha256sum /tmp/plannotator-new | cut -d' ' -f1)" ]; then \
                     chmod +x /tmp/plannotator-new && mv /tmp/plannotator-new ~/.local/bin/"$local_bin" && echo "  ✓ plannotator updated (checksum verified)"; \
                 else \

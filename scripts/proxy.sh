@@ -29,9 +29,11 @@ gh_proxy_candidates() {
 }
 
 # 探测成功则输出耗时（秒），失败返回非 0
+# 用 1MB 分片而不是 2KB：2KB 只测出延迟，测不出持续吞吐。像 ghproxy.net 小包延迟低
+# 但大文件只有 ~20KB/s，按 2KB 探测会选中它，导致 100MB+ 下载超时。
 gh_proxy_probe() {
-    curl -fsSL -r 0-2047 -o /dev/null -w '%{time_total}' \
-        --connect-timeout 3 --max-time 8 "${1}${GH_PROXY_PROBE_URL}" 2>/dev/null
+    curl -fsSL -r 0-1048575 -o /dev/null -w '%{time_total}' \
+        --connect-timeout 3 --max-time 10 "${1}${GH_PROXY_PROBE_URL}" 2>/dev/null
 }
 
 gh_json_probe() {
