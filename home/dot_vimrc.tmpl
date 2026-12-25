@@ -10,6 +10,9 @@ else
 endif
 syntax on
 filetype plugin indent on
+" MSYS2/Cygwin：vim-plug 默认并发 16 个 job_start（每个 fork 整个 vim），
+" 叠加注入 DLL 时子进程易在 fork 后卡死；改成串行更新规避。
+let g:plug_threads = 1
 call plug#begin('~/.vim/plugged')
 runtime! pluginrc.vim
 call plug#end()
