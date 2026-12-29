@@ -527,16 +527,15 @@ ai:
         if [ "$ok" -ne 1 ]; then \
             cc_arch="$(uname -m)"; \
             case "$cc_arch" in x86_64|amd64) cc_arch=x64;; arm64|aarch64) cc_arch=arm64;; esac; \
-            cc_base="{{ gh_proxy }}https://github.com/anthropics/claude-code/releases/latest/download"; \
             T=$(mktemp -d); \
             if is_msys2; then \
                 cc_dest="$HOME/.local/bin"; mkdir -p "$cc_dest"; \
-                curl -fL --progress-bar --connect-timeout 30 --max-time 900 "$cc_base/claude-win32-${cc_arch}.zip" -o "$T/cc.zip" && \
+                bash scripts/ghdl.sh "$T/cc.zip" "anthropics/claude-code/releases/latest/download/claude-win32-${cc_arch}.zip" && \
                 unzip -qo "$T/cc.zip" -d "$T" && cp -f "$T/claude.exe" "$cc_dest/" && echo "  ✓ claude-code installed (GitHub releases)" || echo "  ✗ claude-code download failed (GH_PROXY unreachable)"; \
             else \
                 cc_os="$(uname -s)"; case "$cc_os" in Darwin) cc_os=darwin;; Linux) cc_os=linux;; *) cc_os="";; esac; \
                 cc_dest="$HOME/.local/bin"; mkdir -p "$cc_dest"; \
-                curl -fL --progress-bar --connect-timeout 30 --max-time 900 "$cc_base/claude-${cc_os}-${cc_arch}.tar.gz" -o "$T/cc.tgz" && \
+                bash scripts/ghdl.sh "$T/cc.tgz" "anthropics/claude-code/releases/latest/download/claude-${cc_os}-${cc_arch}.tar.gz" && \
                 tar xzf "$T/cc.tgz" -C "$cc_dest" && chmod +x "$cc_dest/claude" && echo "  ✓ claude-code installed (GitHub releases)" || echo "  ✗ claude-code download failed (GH_PROXY unreachable)"; \
             fi; \
             rm -rf "$T"; \
@@ -570,11 +569,11 @@ ai:
         case "$arch" in x86_64|amd64) arch=x64;; arm64|aarch64) arch=arm64;; esac; \
         bin="plannotator-${os}-${arch}"; \
         local_bin=plannotator; [ "$os" = win32 ] && { bin="${bin}.exe"; local_bin=plannotator.exe; }; \
-        base="{{ gh_proxy }}https://github.com/backnotprop/plannotator/releases/latest/download"; \
-        echo "  → 下载 latest ($bin) via GH_PROXY..."; \
+        echo "  → 下载 latest ($bin)..."; \
         mkdir -p ~/.local/bin; \
-        if curl -fL --progress-bar --connect-timeout 15 --max-time 900 "$base/$bin" -o ~/.local/bin/"$local_bin"; then \
-            expected="$(curl -fsSL --connect-timeout 15 "$base/$bin.sha256" | cut -d' ' -f1)"; \
+        if bash scripts/ghdl.sh ~/.local/bin/"$local_bin" "backnotprop/plannotator/releases/latest/download/$bin"; then \
+            expected="$(curl -fsSL --connect-timeout 15 "https://github.com/backnotprop/plannotator/releases/latest/download/$bin.sha256" 2>/dev/null | cut -d' ' -f1)"; \
+            [ -n "$expected" ] || expected="$(curl -fsSL --connect-timeout 15 "https://gh-proxy.com/https://github.com/backnotprop/plannotator/releases/latest/download/$bin.sha256" 2>/dev/null | cut -d' ' -f1)"; \
             actual="$(sha256sum ~/.local/bin/"$local_bin" | cut -d' ' -f1)"; \
             if [ -n "$expected" ] && [ "$expected" = "$actual" ]; then \
                 chmod +x ~/.local/bin/"$local_bin" && echo "  ✓ plannotator installed (checksum verified)"; \
@@ -618,7 +617,6 @@ ai-update:
         case "$cc_arch" in x86_64|amd64) cc_arch=x64;; arm64|aarch64) cc_arch=arm64;; esac; \
         if is_msys2; then cc_file="claude-win32-${cc_arch}.zip"; \
         else cc_os="$(uname -s)"; case "$cc_os" in Darwin) cc_os=darwin;; Linux) cc_os=linux;; *) cc_os="";; esac; cc_file="claude-${cc_os}-${cc_arch}.tar.gz"; fi; \
-        cc_base="{{ gh_proxy }}https://github.com/anthropics/claude-code/releases/latest/download"; \
         latest_ver="$(github_latest_tag anthropics/claude-code "$cc_file")"; \
         if [ -z "$latest_ver" ]; then \
             echo "  ✗ 无法检测 claude-code 最新版本，跳过更新"; \
@@ -629,11 +627,11 @@ ai-update:
             T=$(mktemp -d); \
             if is_msys2; then \
                 cc_dest="$HOME/.local/bin"; mkdir -p "$cc_dest"; \
-                curl -fL --progress-bar --connect-timeout 30 --max-time 900 "$cc_base/$cc_file" -o "$T/cc.zip" && \
+                bash scripts/ghdl.sh "$T/cc.zip" "anthropics/claude-code/releases/latest/download/$cc_file" && \
                 unzip -qo "$T/cc.zip" -d "$T" && cp -f "$T/claude.exe" "$cc_dest/" && echo "  ✓ claude-code updated" || echo "  ✗ claude-code download failed (GH_PROXY unreachable)"; \
             else \
                 cc_dest="$HOME/.local/bin"; mkdir -p "$cc_dest"; \
-                curl -fL --progress-bar --connect-timeout 30 --max-time 900 "$cc_base/$cc_file" -o "$T/cc.tgz" && \
+                bash scripts/ghdl.sh "$T/cc.tgz" "anthropics/claude-code/releases/latest/download/$cc_file" && \
                 tar xzf "$T/cc.tgz" -C "$cc_dest" && chmod +x "$cc_dest/claude" && echo "  ✓ claude-code updated" || echo "  ✗ claude-code download failed (GH_PROXY unreachable)"; \
             fi; \
             rm -rf "$T"; \
@@ -669,15 +667,15 @@ ai-update:
         case "$arch" in x86_64|amd64) arch=x64;; arm64|aarch64) arch=arm64;; esac; \
         bin="plannotator-${os}-${arch}"; \
         local_bin=plannotator; [ "$os" = win32 ] && { bin="${bin}.exe"; local_bin=plannotator.exe; }; \
-        base="{{ gh_proxy }}https://github.com/backnotprop/plannotator/releases/latest/download"; \
-        latest_hash="$(curl -fsSL --connect-timeout 15 "$base/$bin.sha256" 2>/dev/null | cut -d' ' -f1)"; \
+        latest_hash="$(curl -fsSL --connect-timeout 15 "https://github.com/backnotprop/plannotator/releases/latest/download/$bin.sha256" 2>/dev/null | cut -d' ' -f1)"; \
+        [ -n "$latest_hash" ] || latest_hash="$(curl -fsSL --connect-timeout 15 "https://gh-proxy.com/https://github.com/backnotprop/plannotator/releases/latest/download/$bin.sha256" 2>/dev/null | cut -d' ' -f1)"; \
         if [ -z "$latest_hash" ]; then \
             echo "  ✗ plannotator update check failed (GH_PROXY unreachable)"; \
         elif [ "$latest_hash" = "$(sha256sum ~/.local/bin/"$local_bin" | cut -d' ' -f1)" ]; then \
             echo "  ✓ plannotator up to date"; \
         else \
             echo "  → 下载新版本..."; \
-            if curl -fL --progress-bar --connect-timeout 15 --max-time 900 "$base/$bin" -o /tmp/plannotator-new; then \
+            if bash scripts/ghdl.sh /tmp/plannotator-new "backnotprop/plannotator/releases/latest/download/$bin"; then \
                 if [ "$latest_hash" = "$(sha256sum /tmp/plannotator-new | cut -d' ' -f1)" ]; then \
                     chmod +x /tmp/plannotator-new && mv /tmp/plannotator-new ~/.local/bin/"$local_bin" && echo "  ✓ plannotator updated (checksum verified)"; \
                 else \

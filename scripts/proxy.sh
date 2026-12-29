@@ -8,7 +8,7 @@
 # 覆盖：GH_PROXY_LOCK=1 时不做探测，直接使用 GH_PROXY。
 # 候选：GH_PROXY（若已设置）+ 默认列表 + 直连。
 
-GH_PROXY_CANDIDATES_DEFAULT="${GH_PROXY_CANDIDATES:-https://gh-proxy.com/ https://ghproxy.net/ https://ghfast.top/}"
+GH_PROXY_CANDIDATES_DEFAULT="${GH_PROXY_CANDIDATES:-https://gh-proxy.com/ https://gh-proxy.org/ https://github.ednovas.xyz/ https://tvv.tw/ https://xsadwsd.kdns.fr/ https://gh.dpik.top/ https://ghproxy.net/}"
 GH_PROXY_CACHE_TTL="${GH_PROXY_CACHE_TTL:-1800}"
 # 用一个体积可控的 release 资源探测真实下载链路（原始下载/重定向最易被墙）
 GH_PROXY_PROBE_URL="https://github.com/twpayne/chezmoi/releases/latest/download/chezmoi-windows-amd64.exe"
@@ -92,7 +92,14 @@ _gh_proxy_detect() {
         return 0
     fi
 
-    val=$(cat "$tmp"/* 2>/dev/null | sort -n | head -1 | cut -f2-)
+    # 直连可用时优先直连（人工显式设置 GH_PROXY 时不抢）：
+    # 直连探测也跑完 1MB 分片才算可用，避免把很慢的直连误判为可用。
+    local val
+    if [ -z "${GH_PROXY:-}" ] && cat "$tmp"/* 2>/dev/null | awk -F'\t' '$2=="" {ok=1} END{exit !ok}'; then
+        val=""
+    else
+        val=$(cat "$tmp"/* 2>/dev/null | sort -n | head -1 | cut -f2-)
+    fi
     rm -rf "$tmp"
 
     mkdir -p "$(dirname "$cache")" 2>/dev/null || true

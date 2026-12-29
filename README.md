@@ -21,10 +21,11 @@ cd MyWorkEnv
 ./install.sh          # installs just, then full setup
 ```
 
-> **国内网络**：直连 GitHub 不可用（被墙），默认走镜像 `https://ghfast.top/` 加速下载 chezmoi / Nerd Fonts；安装后该值会写入 `~/.profile.local`，之后 `just update` 读本机这份设置。换镜像或直连：
+> **国内网络**：默认会并发探测直连与镜像并选择最快的（缓存 30 分钟，见 `scripts/proxy.sh`）；直连可用时优先直连。要手工指定或锁定直连：
 > ```bash
-> export GH_PROXY=https://gh-proxy.com/  # 备选镜像（实测 ~300KB/s）
-> export GH_PROXY=                        # 直连（仅当本机另有代理）
+> export GH_PROXY=https://gh-proxy.com/  # 手工指定镜像（优先于自动探测结果）
+> export GH_PROXY_LOCK=1                # 锁定不探测，完全按 GH_PROXY 的值
+> export GH_PROXY=                      # 锁定直连（仅当本机另有代理）
 > ```
 
 ## Just Recipes
