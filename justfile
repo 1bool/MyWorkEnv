@@ -136,10 +136,7 @@ packages:
         fi; \
     elif is_macos; then \
         if ! command -v brew >/dev/null 2>&1; then \
-            brew_script=""; \
-            for u in "{{ gh_proxy }}https://raw.githubusercontent.com/Homebrew/install/master/install.sh" "https://raw.githubusercontent.com/Homebrew/install/master/install.sh"; do \
-                brew_script="$(curl -fsSL --connect-timeout 10 --max-time 60 "$u" 2>/dev/null)" && [ -n "$brew_script" ] && break; \
-            done; \
+            brew_script="$(curl -fsSL --connect-timeout 10 --max-time 60 "{{ gh_proxy }}https://raw.githubusercontent.com/Homebrew/install/master/install.sh" 2>/dev/null)"; \
             if [ -n "$brew_script" ]; then NONINTERACTIVE=1 /bin/bash -c "$brew_script"; \
             else echo "  ✗ Homebrew install script download failed"; exit 1; fi; \
         fi; \
@@ -238,11 +235,7 @@ fonts:
     [ -n "$FONTS" ] || { echo "No fonts in packages/fonts.txt"; exit 0; }; \
     B="{{ gh_proxy }}https://github.com/ryanoasis/nerd-fonts/releases/latest/download"; \
     echo "  source: {{ gh_proxy }}github.com/ryanoasis/nerd-fonts"; \
-    V=""; \
-    for u in "https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest" "{{ gh_proxy }}https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest"; do \
-        V=$(curl -s --connect-timeout 8 --max-time 15 "$u" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1); \
-        [ -n "$V" ] && break; \
-    done; \
+    V="$(curl -s --connect-timeout 8 --max-time 15 "{{ gh_proxy }}https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"; \
     [ -n "$V" ] && echo "  latest: $V"; \
     if is_msys2; then MARKER="$USERPROFILE/fonts/NerdFonts/.version"; else MARKER="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/NerdFonts/.version"; fi; \
     if is_msys2; then \
@@ -294,11 +287,7 @@ fonts-update:
     source scripts/detect.sh; \
     if is_wsl; then echo "WSL uses host fonts, skipping."; exit 0; fi; \
     if is_msys2; then MARKER="$USERPROFILE/fonts/NerdFonts/.version"; else MARKER="${XDG_DATA_HOME:-$HOME/.local/share}/fonts/NerdFonts/.version"; fi; \
-    LATEST=""; \
-    for u in "https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest" "{{ gh_proxy }}https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest"; do \
-        LATEST=$(curl -s --connect-timeout 8 --max-time 15 "$u" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1); \
-        [ -n "$LATEST" ] && break; \
-    done; \
+    LATEST="$(curl -s --connect-timeout 8 --max-time 15 "{{ gh_proxy }}https://api.github.com/repos/ryanoasis/nerd-fonts/releases/latest" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"; \
     INSTALLED="$(cat "$MARKER" 2>/dev/null || true)"; \
     FORCE=""; \
     if [ -n "$LATEST" ] && [ -n "$INSTALLED" ] && [ "$LATEST" != "$INSTALLED" ]; then \
@@ -452,9 +441,7 @@ plugins:
         export GIT_CONFIG_VALUE_3="https://git::@github.com/"; \
     fi; \
     if [ -f ~/.vim/autoload/plug.vim ]; then echo "  ✓ vim-plug"; \
-    else ok=0; for u in "{{ gh_proxy }}https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim" "https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim"; do \
-        curl -fLo ~/.vim/autoload/plug.vim --create-dirs "$u" 2>/dev/null && { ok=1; break; }; \
-    done; [ "$ok" = 1 ] && echo "  ✓ vim-plug" || echo "  ✗ vim-plug download failed"; fi; \
+    else curl -fLo ~/.vim/autoload/plug.vim --create-dirs "{{ gh_proxy }}https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim" 2>/dev/null && echo "  ✓ vim-plug" || echo "  ✗ vim-plug download failed"; fi; \
     mkdir -p ~/.vim; cp -f "$(pwd)/home/dot_vim/plugrc.vim" ~/.vim/pluginrc.vim 2>/dev/null && echo "  ✓ pluginrc" || echo "  ✗ pluginrc"; \
     command -v vim >/dev/null 2>&1 && { mkdir -p ~/.vim/plugged; missing=""; for p in $(sed -n "s/.*'as': *'\([^']*\)'.*/\1/p; t end; s|^Plug '[^']*/\([^']*\)'.*|\1|p; :end" "$(pwd)/home/dot_vim/plugrc.vim"); do [ -d "$HOME/.vim/plugged/$p" ] || missing="$missing $p"; done; if [ -n "$missing" ]; then echo "  installing missing vim plugins (git):$missing"; vim +PlugInstall +qall; else echo "  ✓ vim plugins"; fi; }; \
     if [ -d ~/.tmux/plugins/tpm ]; then echo "  ✓ tpm"; \
@@ -572,8 +559,7 @@ ai:
         echo "  → 下载 latest ($bin)..."; \
         mkdir -p ~/.local/bin; \
         if bash scripts/ghdl.sh ~/.local/bin/"$local_bin" "backnotprop/plannotator/releases/latest/download/$bin"; then \
-            expected="$(curl -fsSL --connect-timeout 15 "https://github.com/backnotprop/plannotator/releases/latest/download/$bin.sha256" 2>/dev/null | cut -d' ' -f1)"; \
-            [ -n "$expected" ] || expected="$(curl -fsSL --connect-timeout 15 "https://gh-proxy.com/https://github.com/backnotprop/plannotator/releases/latest/download/$bin.sha256" 2>/dev/null | cut -d' ' -f1)"; \
+            expected="$(curl -fsSL --connect-timeout 15 "{{ gh_proxy }}https://github.com/backnotprop/plannotator/releases/latest/download/$bin.sha256" 2>/dev/null | cut -d' ' -f1)"; \
             actual="$(sha256sum ~/.local/bin/"$local_bin" | cut -d' ' -f1)"; \
             if [ -n "$expected" ] && [ "$expected" = "$actual" ]; then \
                 chmod +x ~/.local/bin/"$local_bin" && echo "  ✓ plannotator installed (checksum verified)"; \
@@ -667,8 +653,7 @@ ai-update:
         case "$arch" in x86_64|amd64) arch=x64;; arm64|aarch64) arch=arm64;; esac; \
         bin="plannotator-${os}-${arch}"; \
         local_bin=plannotator; [ "$os" = win32 ] && { bin="${bin}.exe"; local_bin=plannotator.exe; }; \
-        latest_hash="$(curl -fsSL --connect-timeout 15 "https://github.com/backnotprop/plannotator/releases/latest/download/$bin.sha256" 2>/dev/null | cut -d' ' -f1)"; \
-        [ -n "$latest_hash" ] || latest_hash="$(curl -fsSL --connect-timeout 15 "https://gh-proxy.com/https://github.com/backnotprop/plannotator/releases/latest/download/$bin.sha256" 2>/dev/null | cut -d' ' -f1)"; \
+        latest_hash="$(curl -fsSL --connect-timeout 15 "{{ gh_proxy }}https://github.com/backnotprop/plannotator/releases/latest/download/$bin.sha256" 2>/dev/null | cut -d' ' -f1)"; \
         if [ -z "$latest_hash" ]; then \
             echo "  ✗ plannotator update check failed (GH_PROXY unreachable)"; \
         elif [ "$latest_hash" = "$(sha256sum ~/.local/bin/"$local_bin" | cut -d' ' -f1)" ]; then \
@@ -698,14 +683,9 @@ ai-update:
             export GIT_CONFIG_KEY_2="url.{{ gh_proxy }}https://github.com/.insteadOf"; \
             export GIT_CONFIG_VALUE_2="ssh://git@github.com/"; \
         fi; \
-        MP="$HOME/.claude/plugins/marketplaces/plannotator"; \
-        if [ -d "$MP/.git" ]; then \
-            if bash scripts/progress.sh run "刷新 plannotator marketplace（git fetch）" \
-                   bash -c "cd '$MP' && timeout 300 git fetch --depth 1 origin main >/dev/null 2>&1 && git reset --hard origin/main >/dev/null 2>&1"; then \
-                echo "  ✓ plannotator marketplace 已刷新"; \
-            else \
-                echo "  (marketplace 手动刷新失败，交给 claude 处理)"; \
-            fi; \
+        if ! bash scripts/progress.sh run "刷新 plannotator marketplace（git fetch）" \
+                bash scripts/refresh-marketplace.sh plannotator main; then \
+            echo "  (marketplace 手动刷新失败，交给 claude 处理)"; \
         fi; \
         if bash scripts/progress.sh run "更新 plannotator Claude 插件" \
                timeout -k 10 300 claude plugin update plannotator@plannotator --scope user -y </dev/null; then \
@@ -721,7 +701,7 @@ ai-update:
                 echo "  (opencode 插件更新失败，跳过)"; \
             fi; \
         fi; \
-        bash scripts/ai-plugin-clean.sh || true \
+        bash scripts/ai-plugin-clean.sh || true; \
     fi
 
 # ── gitmux（tmux git 分支状态；无 Windows 二进制，仅 Linux/macOS） ──
@@ -731,11 +711,7 @@ gitmux:
     if is_msys2; then echo "  (Windows — gitmux 无二进制，跳过)"; exit 0; fi; \
     if command -v gitmux >/dev/null 2>&1; then echo "  ✓ gitmux"; exit 0; fi; \
     mkdir -p ~/.local/bin; \
-    ver=""; \
-    for u in "https://api.github.com/repos/arl/gitmux/releases/latest" "{{ gh_proxy }}https://api.github.com/repos/arl/gitmux/releases/latest"; do \
-        ver="$(curl -fsSL --connect-timeout 5 --max-time 8 "$u" 2>/dev/null | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"; \
-        [ -n "$ver" ] && break; \
-    done; \
+    ver="$(curl -fsSL --connect-timeout 5 --max-time 8 "{{ gh_proxy }}https://api.github.com/repos/arl/gitmux/releases/latest" 2>/dev/null | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"; \
     if [ -z "$ver" ]; then echo "  ✗ gitmux version check failed"; exit 0; fi; \
     case "$(uname -m)" in x86_64) goarch=amd64;; arm64|aarch64) goarch=arm64;; *) goarch="$(uname -m)";; esac; \
     if is_macos; then asset="macOS_${goarch}"; else asset="linux_${goarch}"; fi; \
@@ -746,11 +722,7 @@ gitmux-update:
     @echo "=== gitmux update ==="; \
     source scripts/detect.sh; \
     if is_msys2; then echo "  (Windows — gitmux 无二进制，跳过)"; exit 0; fi; \
-    ver=""; \
-    for u in "https://api.github.com/repos/arl/gitmux/releases/latest" "{{ gh_proxy }}https://api.github.com/repos/arl/gitmux/releases/latest"; do \
-        ver="$(curl -fsSL --connect-timeout 5 --max-time 8 "$u" 2>/dev/null | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"; \
-        [ -n "$ver" ] && break; \
-    done; \
+    ver="$(curl -fsSL --connect-timeout 5 --max-time 8 "{{ gh_proxy }}https://api.github.com/repos/arl/gitmux/releases/latest" 2>/dev/null | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"; \
     if [ -z "$ver" ]; then echo "  ✗ gitmux version check failed"; exit 0; fi; \
     case "$(uname -m)" in x86_64) goarch=amd64;; arm64|aarch64) goarch=arm64;; *) goarch="$(uname -m)";; esac; \
     if is_macos; then asset="macOS_${goarch}"; else asset="linux_${goarch}"; fi; \

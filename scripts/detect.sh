@@ -34,26 +34,22 @@ case "${TERM:-}" in
 esac
 
 # 解析 GitHub latest release 版本号（去掉 v 前缀）。优先用 release 资产的 302
-# Location（不消耗 API 配额），失败再走 GitHub API（直连 + 代理）。
+# Location（不消耗 API 配额），失败再走 GitHub API。线路直接用探测结果。
 # 用法：github_latest_tag <owner/repo> [asset-filename]
 github_latest_tag() {
-    local repo="$1" file="$2" proxy tag u
-    proxy="$(gh_proxy_detect 2>/dev/null)"
+    local repo="$1" file="$2" prefix tag
+    prefix="$(gh_proxy_detect 2>/dev/null)"
     if [ -n "$file" ]; then
-        for u in "https://github.com/$repo/releases/latest/download/$file" \
-                 "${proxy}https://github.com/$repo/releases/latest/download/$file"; do
-            tag="$(curl -sI --connect-timeout 8 --max-time 20 "$u" 2>/dev/null \
-                | grep -i '^location' | head -1 \
-                | grep -oE '/releases/download/[^/]+' | sed 's|.*/||')"
-            [ -n "$tag" ] && { printf '%s\n' "${tag#v}"; return 0; }
-        done
-    fi
-    for u in "https://api.github.com/repos/$repo/releases/latest" \
-             "${proxy}https://api.github.com/repos/$repo/releases/latest"; do
-        tag="$(curl -fsSL --connect-timeout 5 --max-time 10 "$u" 2>/dev/null \
-            | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"
+        tag="$(curl -sI --connect-timeout 8 --max-time 20 \
+            "${prefix}https://github.com/$repo/releases/latest/download/$file" 2>/dev/null \
+            | grep -i '^location' | head -1 \
+            | grep -oE '/releases/download/[^/]+' | sed 's|.*/||')"
         [ -n "$tag" ] && { printf '%s\n' "${tag#v}"; return 0; }
-    done
+    fi
+    tag="$(curl -fsSL --connect-timeout 5 --max-time 10 \
+        "${prefix}https://api.github.com/repos/$repo/releases/latest" 2>/dev/null \
+        | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"
+    [ -n "$tag" ] && { printf '%s\n' "${tag#v}"; return 0; }
     return 1
 }
 
@@ -98,11 +94,7 @@ install_lua_ls() {
     esac
     # 资产文件名内含版本号（lua-language-server-<ver>-<asset>.<ext>），需先查 latest tag
     local ver=""
-    local u
-    for u in "https://api.github.com/repos/LuaLS/lua-language-server/releases/latest" "${proxy}https://api.github.com/repos/LuaLS/lua-language-server/releases/latest"; do
-        ver="$(curl -fsSL --connect-timeout 5 --max-time 8 "$u" 2>/dev/null | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"
-        [ -n "$ver" ] && break
-    done
+    ver="$(curl -fsSL --connect-timeout 5 --max-time 8 "${proxy}https://api.github.com/repos/LuaLS/lua-language-server/releases/latest" 2>/dev/null | grep -o '"tag_name": *"[^"]*"' | head -1 | cut -d'"' -f4)"
     [ -n "$ver" ] || { echo "  ✗ lua-language-server version check failed"; return 1; }
     dest="${LUALS_DIR:-$HOME/.local/bin/lua-ls}"
     # 已装且版本一致则跳过（幂等，避免每次重新下载）
