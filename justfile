@@ -214,13 +214,13 @@ dotfiles-update:
             export GIT_CONFIG_VALUE_2="ssh://git@github.com/"; \
         fi; \
         ok=0; for i in 1 2 3; do \
-            if git pull --ff-only; then ok=1; break; fi; \
+            if git pull --rebase; then ok=1; break; fi; \
             echo "  git pull 第 $i 次失败，3s 后重试..."; sleep 3; \
         done; \
         if [ "$ok" != 1 ] && [ -n "{{ gh_proxy }}" ]; then \
             echo "  (代理拉取失败，改用直连重试)"; \
             unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0 GIT_CONFIG_KEY_1 GIT_CONFIG_VALUE_1 GIT_CONFIG_KEY_2 GIT_CONFIG_VALUE_2; \
-            git pull --ff-only && ok=1 || true; \
+            git pull --rebase && ok=1 || true; \
         fi; \
         [ "$ok" = 1 ] || echo "  (git pull failed after 3 tries — network/SSH)"; \
     fi; \
