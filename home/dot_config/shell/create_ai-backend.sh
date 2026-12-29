@@ -11,6 +11,7 @@ _AI_BACKEND_NAMES="A B"
 # ── A：公司网关（内网 / VPN）──
 AI_BACKEND_A_URL="https://token.molchip.com"
 AI_BACKEND_A_KEY="sk-你的molchip-key"
+AI_BACKEND_A_FLASH_MODEL="deepseek-v4.1-flash"  # 网关新版 flash，覆盖全局 AI_MODEL_FLASH
 AI_BACKEND_A_OPUS_MODEL="kimi-k3"   # 该网关最强档，占 opus 槽位
 AI_BACKEND_A_SUFFIX="[1m]"          # 网关用 [1m] 表达 1M 上下文
 

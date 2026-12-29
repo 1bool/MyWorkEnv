@@ -32,6 +32,10 @@
           "name": "DeepSeek V4 Pro",
           "limit": { "context": 1000000, "output": 64000 }
         },
+        "deepseek-v4.1-flash": {
+          "name": "DeepSeek V4.1 Flash",
+          "limit": { "context": 1000000, "output": 64000 }
+        },
         "deepseek-v4-flash": {
           "name": "DeepSeek V4 Flash",
           "limit": { "context": 1000000, "output": 64000 }

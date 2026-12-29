@@ -33,10 +33,11 @@ fi
 # ── 应用后端档案（档案来自 ai-backend.sh）─────────────────────────────────
 # 只清掉「本文件自己设过」的代理，不碰机器原有的全局代理配置。
 _ai_backend_apply() {
-    local name=${1:-} url key opus proxy suffix suffix_set
+    local name=${1:-} url key flash opus proxy suffix suffix_set
     [ -n "$name" ] || return 1
     eval "url=\${AI_BACKEND_${name}_URL:-}"
     eval "key=\${AI_BACKEND_${name}_KEY:-}"
+    eval "flash=\${AI_BACKEND_${name}_FLASH_MODEL:-}"
     eval "opus=\${AI_BACKEND_${name}_OPUS_MODEL:-}"
     eval "proxy=\${AI_BACKEND_${name}_PROXY:-}"
     eval "suffix_set=\${AI_BACKEND_${name}_SUFFIX+set}"
@@ -59,9 +60,21 @@ _ai_backend_apply() {
         export ANTHROPIC_DEFAULT_SONNET_MODEL="${AI_MODEL_PRO}${suffix}"
         export ANTHROPIC_DEFAULT_OPUS_MODEL="${AI_MODEL_PRO}${suffix}"
     fi
+    # 档案级覆盖：写法即网关真实模型 id，不再附加 [1m] 后缀
+    if [ -n "$flash" ]; then
+        export ANTHROPIC_MODEL="$flash"
+        export ANTHROPIC_DEFAULT_HAIKU_MODEL="$flash"
+    fi
     if [ -n "$opus" ]; then
         export ANTHROPIC_DEFAULT_OPUS_MODEL="$opus"
     fi
+
+    # OpenCode 侧模型 env（v2 配置里以 {env:OP_*} 引用），同样跟随档案级 flash 覆盖
+    local op_flash="${flash:-$AI_MODEL_FLASH}"
+    export OP_MODEL="${OP_PROVIDER}/${op_flash}"
+    export OP_BUILD="${OP_PROVIDER}/${op_flash}"
+    export OP_TITLE="${OP_PROVIDER}/${op_flash}"
+    export OP_PLAN="${OP_PROVIDER}/${AI_MODEL_PRO}"
 
     # AI 流量代理（claude / opencode 都读标准 HTTPS_PROXY）
     if [ -n "$proxy" ]; then

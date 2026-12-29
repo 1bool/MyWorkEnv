@@ -714,7 +714,16 @@ ai-update:
             echo "  ✓ plannotator Claude 插件 updated"; \
         else \
             echo "  ✗ plannotator Claude 插件 update failed"; \
-        fi \
+        fi; \
+        if command -v opencode >/dev/null 2>&1; then \
+            if bash scripts/progress.sh run "更新 plannotator OpenCode 插件" \
+                   timeout -k 10 180 opencode plugin update </dev/null; then \
+                echo "  ✓ plannotator OpenCode 插件 updated"; \
+            else \
+                echo "  (opencode 插件更新失败，跳过)"; \
+            fi; \
+        fi; \
+        bash scripts/ai-plugin-clean.sh || true \
     fi
 
 # ── gitmux（tmux git 分支状态；无 Windows 二进制，仅 Linux/macOS） ──
