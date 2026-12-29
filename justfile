@@ -20,7 +20,7 @@ proxy:
 # 打印本次运行选用的 GitHub 代理（update/install 的首个依赖）
 [private]
 proxy-info:
-    @p="{{ gh_proxy }}"; echo "GitHub proxy: ${p:-<direct>}"; echo "  提示：下载/克隆类步骤可能耗时数分钟，带 ⏳ 或进度条的行表示正在工作，请勿中断"
+    @p="{{ gh_proxy }}"; echo "GitHub proxy: ${p:-<direct>}"
 
 install: proxy-info prep bootstrap packages msys2 dotfiles fonts plugins ai gitmux
     @echo "=== MyWorkEnv installed ==="
@@ -449,7 +449,7 @@ plugins:
     if [ -d ~/.tmux/plugins-manual/catppuccin ]; then echo "  ✓ catppuccin"; \
     else git clone --depth 1 https://github.com/catppuccin/tmux ~/.tmux/plugins-manual/catppuccin && echo "  ✓ catppuccin" || echo "  ✗ catppuccin"; fi; \
     if [ -f ~/.tmux.conf ] && [ -x ~/.tmux/plugins/tpm/bin/install_plugins ]; then \
-        bash scripts/progress.sh note "安装 tmux 插件（tpm，依赖网络）"; \
+        echo "  installing tmux plugins (tpm)..."; \
         export TMUX_PLUGIN_MANAGER_PATH="${TMUX_PLUGIN_MANAGER_PATH:-$HOME/.tmux/plugins/}"; \
         tmux start-server 2>/dev/null || true; \
         tmux set-environment -g TMUX_PLUGIN_MANAGER_PATH "$TMUX_PLUGIN_MANAGER_PATH" 2>/dev/null || true; \
@@ -464,7 +464,7 @@ plugins:
             rm -rf "$T"; \
         }; }; \
     stash_dirty_nvim_plugins; \
-    command -v nvim >/dev/null 2>&1 && { echo "  installing nvim plugins (git)..."; if bash scripts/progress.sh run "同步 nvim 插件（git clone/pull）" nvim --headless "+Lazy! sync" +qa; then echo "  ✓ nvim plugins"; else echo "  ✗ nvim plugins sync failed"; fi; }; \
+    command -v nvim >/dev/null 2>&1 && { echo "  installing nvim plugins (git)..."; if nvim --headless "+Lazy! sync" +qa; then echo "  ✓ nvim plugins"; else echo "  ✗ nvim plugins sync failed"; fi; }; \
     if [ -x "$HOME/.local/bin/lua-ls/bin/lua-language-server" ]; then echo "  ✓ lua-language-server"; \
     else if source scripts/detect.sh && install_lua_ls; then echo "  ✓ lua-language-server"; else echo "  ✗ lua-language-server download failed"; fi; fi
 
@@ -484,7 +484,7 @@ plugins-update:
     fi; \
     command -v vim >/dev/null 2>&1 && { if vim +PlugUpdate +qall 2>&1; then echo "  ✓ vim plugins updated"; else echo "  ✗ vim plugins update failed"; fi; }; \
     stash_dirty_nvim_plugins; \
-    command -v nvim >/dev/null 2>&1 && { if bash scripts/progress.sh run "更新 nvim 插件（git）" nvim --headless "+Lazy! sync" +qa; then echo "  ✓ nvim plugins updated"; else echo "  ✗ nvim plugins update failed"; fi; }; \
+    command -v nvim >/dev/null 2>&1 && { if nvim --headless "+Lazy! sync" +qa; then echo "  ✓ nvim plugins updated"; else echo "  ✗ nvim plugins update failed"; fi; }; \
     if [ -d ~/.tmux/plugins/tpm ]; then (cd ~/.tmux/plugins/tpm && git pull) 2>&1 && echo "  ✓ tpm updated" || echo "  ✗ tpm update failed"; else echo "  (tpm not installed — run 'just plugins')"; fi; \
     if [ -d ~/.tmux/plugins-manual/catppuccin ]; then (cd ~/.tmux/plugins-manual/catppuccin && git pull) 2>&1 && echo "  ✓ catppuccin updated" || echo "  ✗ catppuccin update failed"; else echo "  (catppuccin not installed — run 'just plugins')"; fi; \
     if [ -x ~/.tmux/plugins/tpm/bin/update_plugins ]; then \
@@ -537,8 +537,7 @@ ai:
     if [ -n "$oc_have" ] && { [ -z "$oc_latest" ] || [ "$oc_have" = "$oc_latest" ]; }; then \
         echo "  ✓ opencode ${oc_have} (up to date)"; \
     else \
-        echo "  → opencode ${oc_have:-未安装} → ${oc_latest:-latest}（官方 install.sh，经 GH_PROXY）"; \
-        bash scripts/progress.sh note "下载约 250MB，10-60s"; \
+        echo "  → opencode ${oc_have:-未安装} → ${oc_latest:-latest}（官方 install.sh，经 GH_PROXY）..."; \
         if curl -fsSL --connect-timeout 15 --max-time 60 https://opencode.ai/v2/install \
               | PATH="$(pwd)/scripts/shims:$PATH" GH_PROXY="{{ gh_proxy }}" bash -s -- --no-modify-path; then \
             oc_new="$(opencode --version 2>/dev/null | sed -E 's/^[^0-9]*//')"; \
@@ -583,10 +582,8 @@ ai:
         if grep -q "plannotator@plannotator" "$HOME/.claude/plugins/installed_plugins.json" 2>/dev/null; then \
             echo "  ✓ plannotator Claude 插件已装（刷新走 just ai-update）"; \
         else \
-            bash scripts/progress.sh note "首次安装需 clone plannotator marketplace（约 360MB，1-3 分钟）"; \
             timeout -k 10 120 claude plugin marketplace add backnotprop/plannotator --scope user </dev/null >/dev/null 2>&1 || true; \
-            if bash scripts/progress.sh run "安装 plannotator 插件（clone marketplace）" \
-                   timeout -k 10 300 claude plugin install plannotator@plannotator --scope user -y </dev/null; then \
+            if timeout -k 10 300 claude plugin install plannotator@plannotator --scope user -y </dev/null; then \
                 echo "  ✓ plannotator Claude 插件 installed"; \
             else \
                 echo "  ✗ plannotator Claude 插件 install failed"; \
@@ -636,8 +633,7 @@ ai-update:
     elif [ -z "$oc_have" ]; then \
         echo "  opencode not installed — run 'just ai'"; \
     else \
-        echo "  → opencode ${oc_have} → ${oc_latest:-latest}（官方 install.sh，经 GH_PROXY）"; \
-        bash scripts/progress.sh note "下载约 250MB，10-60s"; \
+        echo "  → opencode ${oc_have} → ${oc_latest:-latest}（官方 install.sh，经 GH_PROXY）..."; \
         if curl -fsSL --connect-timeout 15 --max-time 60 https://opencode.ai/v2/install \
               | PATH="$(pwd)/scripts/shims:$PATH" GH_PROXY="{{ gh_proxy }}" bash -s -- --no-modify-path; then \
             oc_new="$(opencode --version 2>/dev/null | sed -E 's/^[^0-9]*//')"; \
@@ -683,19 +679,15 @@ ai-update:
             export GIT_CONFIG_KEY_2="url.{{ gh_proxy }}https://github.com/.insteadOf"; \
             export GIT_CONFIG_VALUE_2="ssh://git@github.com/"; \
         fi; \
-        if ! bash scripts/progress.sh run "刷新 plannotator marketplace（git fetch）" \
-                bash scripts/refresh-marketplace.sh plannotator main; then \
+        bash scripts/refresh-marketplace.sh plannotator main || \
             echo "  (marketplace 手动刷新失败，交给 claude 处理)"; \
-        fi; \
-        if bash scripts/progress.sh run "更新 plannotator Claude 插件" \
-               timeout -k 10 300 claude plugin update plannotator@plannotator --scope user -y </dev/null; then \
+        if timeout -k 10 300 claude plugin update plannotator@plannotator --scope user -y </dev/null; then \
             echo "  ✓ plannotator Claude 插件 updated"; \
         else \
             echo "  ✗ plannotator Claude 插件 update failed"; \
         fi; \
         if command -v opencode >/dev/null 2>&1; then \
-            if bash scripts/progress.sh run "更新 plannotator OpenCode 插件" \
-                   timeout -k 10 180 opencode plugin update </dev/null; then \
+            if timeout -k 10 180 opencode plugin update </dev/null; then \
                 echo "  ✓ plannotator OpenCode 插件 updated"; \
             else \
                 echo "  (opencode 插件更新失败，跳过)"; \
