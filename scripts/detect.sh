@@ -133,6 +133,16 @@ nvim_lazy_dir() {
     printf '%s/lazy\n' "$data"
 }
 
+# 清理上次 git 进程被中断（如更新时关闭 nvim/Ctrl-C）残留的 index.lock。
+# 只清理超过 1 分钟的锁，避免误删正在进行的 git 操作。
+clear_stale_index_lock() {
+    local lock="$1/.git/index.lock"
+    [ -f "$lock" ] || return 1
+    [ -n "$(find "$lock" -mmin +1 2>/dev/null)" ] || return 1
+    rm -f "$lock" 2>/dev/null || return 1
+    echo "  ! ${1##*/} 清理了过期的 index.lock"
+}
+
 # 更新前把有本地改动的插件仓库 stash 掉，避免 lazy.nvim 因脏工作区跳过更新。
 stash_dirty_nvim_plugins() {
     command -v git >/dev/null 2>&1 || return 0
@@ -144,6 +154,9 @@ stash_dirty_nvim_plugins() {
         [ -d "$d/.git" ] || continue
         if ! git -C "$d" diff --quiet 2>/dev/null || ! git -C "$d" diff --cached --quiet 2>/dev/null; then
             name=${d##*/}
+            if [ -f "$d/.git/index.lock" ]; then
+                clear_stale_index_lock "$d"
+            fi
             if git -C "$d" stash push -q -m "myworkenv auto-stash $(date +%Y-%m-%d)" 2>/dev/null; then
                 echo "  ! $name 有本地改动，已 stash（git stash list 可恢复）"
             else
